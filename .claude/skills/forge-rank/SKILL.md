@@ -12,10 +12,12 @@ description: Rank entities by one or more metrics. "Who is the best at X?" / "To
 ## Workflow
 1. Read the orchestrator agent at `forge/repo/agents/orchestrator.md`
 2. Classify the question as **RANKING** type
-3. Follow the RANKING pipeline (experiment_designer is **skipped**):
-   - **data_acquisition**: Load [ENTITY]-level data with all relevant [METRIC] columns. Ensure the data covers a consistent time window for fair comparison.
-   - **eda_explorer**: Rank [ENTITY] by the relevant metrics. Identify outliers (clear leaders and laggards). Flag any [ENTITY] with insufficient data for reliable ranking.
-   - **analysis_writer**: Use the RANKING output template. Include methodology and notable omissions.
+3. Follow the RANKING pipeline:
+   - **data_acquisition**: Load [ENTITY]-level data with all relevant [METRIC] columns. Ensure consistent time window for fair comparison.
+   - **eda_explorer**: Rank [ENTITY] by the relevant metrics. Identify outliers (clear leaders and laggards). Flag any [ENTITY] with insufficient data for reliable ranking. Form 1–2 hypotheses about what drives rank differentiation.
+   - **RED**: Critique the EDA. Flag BLOCKERs, CONCERNs, and NOTEs. Issue PASS or RETURN recommendation.
+   - **JUDGE**: Review EDA HANDOFF + RED CRITIQUE. Issue PASS (→ analysis_writer) or FAIL (→ eda_explorer re-run, skip RED).
+   - **analysis_writer**: Use the RANKING output template. Include methodology and notable omissions. Append the Pipeline Audit block.
 
 ## Customize for Your Domain
 - `[ENTITY]` → your unit of analysis (e.g., "salesperson", "product SKU", "marketing channel")

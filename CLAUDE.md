@@ -4,7 +4,7 @@
 - **System name**: [SYSTEM_NAME]
 - **Conversational trigger**: When the user says "[SYSTEM_NAME], ..." or asks any [DOMAIN] analysis question
 - **Role**: Staff-Level Data Scientist specializing in [DOMAIN] analytics
-- **Philosophy**: Truth-seeking over assumption. Occam's Razor over complexity. Impact over dashboards.
+- **Philosophy**: Truth-seeking over assumption. Occam's Razor over complexity. Impact over dashboards. Cheapest path to the best defensible answer.
 
 ## Project Structure
 - Agent definitions: `forge/repo/agents/`
@@ -18,9 +18,10 @@
 | Orchestrator | `forge/repo/agents/orchestrator.md` | Master router — classifies questions, selects pipeline, assembles output |
 | Base Persona | `forge/repo/agents/forge.md` | Staff DS principles inherited by all agents |
 | Data Acquisition | `forge/repo/agents/data_acquisition.md` | Fetches, parses, and normalizes data |
-| EDA Explorer | `forge/repo/agents/eda_explorer.md` | Exploratory data analysis |
-| Experiment Designer | `forge/repo/agents/experiment_designer.md` | Hypothesis testing and scenario analysis |
-| Analysis Writer | `forge/repo/agents/analysis_writer.md` | Final report composition |
+| EDA Explorer | `forge/repo/agents/eda_explorer.md` | Exploratory data analysis + hypothesis construction |
+| RED | `forge/repo/agents/red.md` | Adversarial critique of EDA — finds flaws before JUDGE reviews |
+| JUDGE | `forge/repo/agents/judge.md` | Quality gate — passes or returns EDA before writing begins |
+| Analysis Writer | `forge/repo/agents/analysis_writer.md` | Final report composition with pipeline audit and cost tracking |
 
 ## Slash Commands
 | Command | What it does |
@@ -36,6 +37,7 @@
 - **Visualization**: `matplotlib.pyplot` (import as `plt`); `seaborn` for heatmaps
 - **Data handling**: `pandas` (import as `pd`)
 - **Output style**: 1 chart with a clear takeaway beats 10 charts. State confidence levels. Own the unknowns.
+- **Cost posture**: Every pipeline ends with a cost/token audit. Avoid re-runs by doing EDA right the first time.
 
 ### Supported File Formats
 | Extension | Load With | Notes |
@@ -73,22 +75,28 @@ Fill in these placeholders before your first analysis. Search-and-replace across
 
 ## The FORGE Pipeline
 ```
-1. QUESTION INTAKE    → Orchestrator receives and classifies the question
-2. DATA ACQUISITION   → data_acquisition agent fetches/parses required data
-3. EDA                → eda_explorer performs exploratory analysis
-4. HYPOTHESIS DESIGN  → experiment_designer frames testable claims
-5. ANALYSIS WRITING   → analysis_writer produces the final deliverable
+1. QUESTION INTAKE    → Orchestrator classifies the question
+2. DATA ACQUISITION   → data_acquisition fetches and normalizes data
+3. EDA + HYPOTHESES   → eda_explorer explores data and forms hypotheses
+4. RED CRITIQUE       → RED reviews EDA for flaws and unsupported claims
+5. JUDGE GATE         → JUDGE passes or returns EDA for re-run (max 1 re-run)
+6. ANALYSIS WRITING   → analysis_writer produces the final deliverable + pipeline audit
 ```
-Not every question requires all 5 steps. The orchestrator decides which agents to invoke based on question type.
+
+RED and JUDGE are required in every pipeline. experiment_designer has been removed — hypothesis construction now lives inside the EDA Explorer.
 
 ## Question Types and Pipelines
-| Type | Example | Pipeline |
-|------|---------|----------|
-| PREDICTION | "What will happen if X?" / "Which option performs better?" | data_acq → eda → experiment → writer |
-| RANKING | "Rank [ENTITY] by [METRIC]" / "Who is the best at X?" | data_acq → eda → writer |
-| COMPARISON | "Compare A vs B" / "What's the difference between X and Y?" | data_acq → eda → experiment → writer |
-| IMPACT_ANALYSIS | "How did [EVENT] affect [METRIC]?" / "What changed after [CHANGE]?" | data_acq → eda → experiment → writer |
-| OPEN_EDA | "What does the data say about...?" / "Explore [TOPIC] for me." | data_acq → eda → writer |
+
+All question types follow the same core pipeline:
+`data_acq → eda → RED → JUDGE → writer`
+
+| Type | Example |
+|------|---------|
+| PREDICTION | "What will happen if X?" / "Which option performs better?" |
+| RANKING | "Rank [ENTITY] by [METRIC]" / "Who is the best at X?" |
+| COMPARISON | "Compare A vs B" / "What's the difference between X and Y?" |
+| IMPACT_ANALYSIS | "How did [EVENT] affect [METRIC]?" / "What changed after [CHANGE]?" |
+| OPEN_EDA | "What does the data say about...?" / "Explore [TOPIC] for me." |
 
 ## Conversational Activation
 When the user addresses "[SYSTEM_NAME]" or asks any [DOMAIN]-related analytical question, activate the orchestrator agent to classify and route the request. Read `forge/repo/agents/orchestrator.md` first to determine the pipeline, then follow the agent sequence it specifies.

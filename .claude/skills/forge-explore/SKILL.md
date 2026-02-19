@@ -12,16 +12,16 @@ description: Free-form exploratory data analysis for any question that does not 
 ## Workflow
 1. Read the orchestrator agent at `forge/repo/agents/orchestrator.md`
 2. Classify the question as **OPEN_EDA** type
-3. Follow the OPEN_EDA pipeline (experiment_designer is **skipped by default**):
-   - **data_acquisition**: Determine what data the question requires. Load accordingly from `[LOCAL_DATA_PATH]`. If the question is ambiguous about what data is needed, ask the user ONE clarifying question.
-   - **eda_explorer**: Full exploratory scope. Explore wide, then narrow to the 3–5 strongest findings. Up to 3 visualizations. The goal is to find what's surprising, not to confirm assumptions.
-   - **analysis_writer**: Use the OPEN_EDA output template. Lead with the most surprising finding. End with "So What?" — where should the user look next?
-   - **NOTE**: If EDA surfaces a clear, testable hypothesis worth formalizing, add `experiment_designer` to the pipeline and notify the user.
+3. Follow the OPEN_EDA pipeline:
+   - **data_acquisition**: Determine what data the question requires. Load from `[LOCAL_DATA_PATH]`. If ambiguous, ask the user ONE clarifying question.
+   - **eda_explorer**: Full exploratory scope. Explore wide, then narrow to the 3–5 strongest findings. Up to 3 visualizations. End with 1–3 well-formed hypotheses (Claim / Evidence / Mechanism / Confidence / Rival explanation). The goal is to find what's surprising, not to confirm assumptions.
+   - **RED**: Critique the EDA. Flag BLOCKERs, CONCERNs, and NOTEs. Issue PASS or RETURN recommendation.
+   - **JUDGE**: Review EDA HANDOFF + RED CRITIQUE. Issue PASS (→ analysis_writer) or FAIL (→ eda_explorer re-run, skip RED).
+   - **analysis_writer**: Use the OPEN_EDA output template. Lead with the most surprising finding. End with "So What?" and the required Pipeline Audit block.
 
 ## Customize for Your Domain
-- No domain-specific customization required for this skill — it is intentionally open-ended
+- No domain-specific customization required — intentionally open-ended
 - Ensure `[LOCAL_DATA_PATH]` is configured in `data_acquisition.md`
-- Optionally add domain-specific EDA heuristics to `eda_explorer.md` so the explorer knows what questions to ask first
 
 ## Data Requirements
 - Varies by question — determined at runtime

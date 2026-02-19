@@ -14,9 +14,10 @@ description: Deep comparison between two specific entities, options, or groups. 
 2. Classify the question as **COMPARISON** type
 3. Follow the COMPARISON pipeline:
    - **data_acquisition**: Fetch data for both subjects. Ensure shared time periods for valid comparison. Note any data asymmetry between [ENTITY_A] and [ENTITY_B].
-   - **eda_explorer**: Side-by-side comparison across key dimensions. Identify measurable advantages for each subject. Quantify the gap on each dimension.
-   - **experiment_designer**: Comparative Analysis — weight the 3–5 most predictive dimensions by importance. Identify the swing factor.
-   - **analysis_writer**: Use the COMPARISON output template. Include a Tale of the Tape table and declare a verdict with the swing factor named.
+   - **eda_explorer**: Side-by-side comparison across key dimensions. Identify measurable advantages for each subject. Quantify the gap on each dimension. Form 1–2 hypotheses about what drives the observed differences and name the swing factor.
+   - **RED**: Critique the EDA. Flag BLOCKERs, CONCERNs, and NOTEs. Issue PASS or RETURN recommendation.
+   - **JUDGE**: Review EDA HANDOFF + RED CRITIQUE. Issue PASS (→ analysis_writer) or FAIL (→ eda_explorer re-run, skip RED).
+   - **analysis_writer**: Use the COMPARISON output template. Include a Tale of the Tape table and declare a verdict with the swing factor named. Append the Pipeline Audit block.
 
 ## Customize for Your Domain
 - `[ENTITY_A]` and `[ENTITY_B]` → the two items being compared

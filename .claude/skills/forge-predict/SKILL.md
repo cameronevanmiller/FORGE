@@ -14,9 +14,10 @@ description: Run a full FORGE analytical pipeline for prediction questions. "Wha
 2. Classify the question as **PREDICTION** type
 3. Follow the PREDICTION pipeline:
    - **data_acquisition**: Load [PRIMARY_DATA_FILE] from [LOCAL_DATA_PATH]. Normalize schema. Add [ENTITY_GROUP] column if a natural grouping variable exists.
-   - **eda_explorer**: Identify statistical dimensions most separating [ENTITY] candidates. Focus findings on what separates leaders from the field. Produce 1–2 visualizations.
-   - **experiment_designer**: Frame using Historical Precedent Test and/or Scenario Analysis. Assign confidence tiers (HIGH / MEDIUM / LOW) to each prediction.
-   - **analysis_writer**: Use the PREDICTION output template. Produce a tiered prediction (HIGH / MEDIUM / WATCH LIST).
+   - **eda_explorer**: Identify statistical dimensions most separating [ENTITY] candidates. Focus on what separates leaders from the field. Produce 1–2 visualizations. Form 1–2 hypotheses with Claim / Evidence / Mechanism / Confidence / Rival explanation — take a position on who leads and why.
+   - **RED**: Critique the EDA. Flag BLOCKERs, CONCERNs, and NOTEs. Issue PASS or RETURN recommendation.
+   - **JUDGE**: Review EDA HANDOFF + RED CRITIQUE. Issue PASS (→ analysis_writer) or FAIL (→ eda_explorer re-run, skip RED).
+   - **analysis_writer**: Use the PREDICTION output template. Produce a tiered prediction (HIGH / MEDIUM / WATCH LIST). Append the Pipeline Audit block.
 
 ## Customize for Your Domain
 Replace these placeholders before first use:
@@ -29,5 +30,5 @@ Replace these placeholders before first use:
 
 ## Data Requirements
 - [ENTITY]-level data with [METRIC] columns covering multiple time periods
-- Historical data for precedent testing (the more periods, the stronger the test)
+- Historical data for precedent testing (the more periods, the stronger the case)
 - Supplemental sources if applicable: [API_BASE_URL] or [DB_CONNECTION_STRING]

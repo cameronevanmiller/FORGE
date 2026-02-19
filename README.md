@@ -8,7 +8,7 @@ Built for the moment you join a new team, start a new project, or need to spin u
 
 ## What It Does
 
-FORGE runs a 5-agent pipeline that mirrors how a staff-level data scientist actually works:
+FORGE runs a 7-agent pipeline that mirrors how a staff-level data scientist actually works:
 
 ```
 User Question
@@ -17,11 +17,13 @@ Orchestrator       → classifies your question, routes to the right pipeline
     ↓
 Data Acquisition   → loads and normalizes your data (CSV, Excel, Parquet, JSON, SQL, REST)
     ↓
-EDA Explorer       → finds patterns, outliers, trends, and correlations
+EDA Explorer       → finds patterns, builds hypotheses, takes a position on what the data means
     ↓
-Experiment Designer → frames testable hypotheses with confidence tiers (skipped for rankings/exploration)
+RED                → adversarial critique — finds flaws, unsupported claims, logic gaps
     ↓
-Analysis Writer    → produces a structured, readable deliverable
+JUDGE              → quality gate — passes or returns EDA for revision (max 1 re-run)
+    ↓
+Analysis Writer    → produces a structured deliverable + pipeline audit with cost/token tracking
 ```
 
 Every output follows the same principle: **TLDR first, evidence second, caveats always**.
@@ -30,13 +32,15 @@ Every output follows the same principle: **TLDR first, evidence second, caveats 
 
 ## Slash Commands
 
-| Command | What it does | Pipeline |
-|---------|-------------|----------|
-| `/forge-predict` | "What will happen if X?" / "Which option performs better?" | Full 4-agent |
-| `/forge-rank` | "Rank these by [metric]" / "Who is the best at X?" | 3-agent (no experiment) |
-| `/forge-compare` | "Compare A vs B" / "What's the difference between X and Y?" | Full 4-agent |
-| `/forge-impact` | "How did [event] affect [metric]?" / "What changed since [date]?" | Full 4-agent |
-| `/forge-explore` | "What does the data say about...?" / Open-ended EDA | 3-agent (no experiment) |
+All pipelines now follow the same structure: `data_acq → eda → RED → JUDGE → writer`
+
+| Command | What it does |
+|---------|-------------|
+| `/forge-predict` | "What will happen if X?" / "Which option performs better?" |
+| `/forge-rank` | "Rank these by [metric]" / "Who is the best at X?" |
+| `/forge-compare` | "Compare A vs B" / "What's the difference between X and Y?" |
+| `/forge-impact` | "How did [event] affect [metric]?" / "What changed since [date]?" |
+| `/forge-explore` | "What does the data say about...?" / Open-ended EDA |
 
 You can also trigger FORGE conversationally once you've set your system name: `"[SYSTEM_NAME], analyze our Q3 cohort performance."`
 
@@ -85,7 +89,6 @@ FORGE supports CSV, Excel (`.xlsx`), Parquet, and JSON out of the box. SQL and R
 
 ```
 FORGE/
-├── FORGE.md                          ← Full customization walkthrough (start here)
 ├── CLAUDE.md                         ← Project config + placeholder setup guide
 ├── README.md                         ← You are here
 │
@@ -95,9 +98,10 @@ FORGE/
 │           ├── forge.md              ← Base persona: shared principles for all agents
 │           ├── orchestrator.md       ← Routes questions to the right pipeline
 │           ├── data_acquisition.md   ← Loads + normalizes data from any source
-│           ├── eda_explorer.md       ← Exploratory analysis; max 3 charts
-│           ├── experiment_designer.md← Hypothesis testing + confidence tiers
-│           └── analysis_writer.md    ← Final deliverable in 5 output templates
+│           ├── eda_explorer.md       ← Exploratory analysis + hypothesis construction
+│           ├── red.md                ← Adversarial EDA critique (BLOCKER/CONCERN/NOTE)
+│           ├── judge.md              ← Quality gate: PASS or FAIL with re-run protocol
+│           └── analysis_writer.md    ← Final deliverable + pipeline audit + cost tracking
 │
 ├── .claude/
 │   └── skills/
@@ -105,7 +109,9 @@ FORGE/
 │       ├── forge-rank/SKILL.md
 │       ├── forge-compare/SKILL.md
 │       ├── forge-impact/SKILL.md
-│       └── forge-explore/SKILL.md
+│       ├── forge-explore/SKILL.md
+│       ├── red/SKILL.md
+│       └── judge/SKILL.md
 │
 ├── data/                             ← Drop your data files here
 └── output/                           ← Charts and reports are saved here
@@ -120,9 +126,10 @@ FORGE/
 | **Base Persona** | `forge.md` | Defines shared principles all agents inherit: confidence tiers, evidence standards, anti-patterns |
 | **Orchestrator** | `orchestrator.md` | Classifies questions into 5 types and routes to the right pipeline |
 | **Data Acquisition** | `data_acquisition.md` | Loads, validates, and normalizes data; produces a structured handoff |
-| **EDA Explorer** | `eda_explorer.md` | Audits data quality, explores distributions/trends/correlations, produces max 3 charts |
-| **Experiment Designer** | `experiment_designer.md` | Frames hypotheses using 4 generic experiment types; assigns HIGH/MEDIUM/LOW confidence |
-| **Analysis Writer** | `analysis_writer.md` | Writes the final deliverable using the appropriate output template |
+| **EDA Explorer** | `eda_explorer.md` | Explores data, builds stat-backed hypotheses (Claim/Evidence/Mechanism/Confidence/Rival), takes a position |
+| **RED** | `red.md` | Adversarial reviewer — finds BLOCKERs, CONCERNs, and NOTEs in EDA before JUDGE sees it |
+| **JUDGE** | `judge.md` | Quality gate — evaluates interpretability, evidence sufficiency, coherence, and actionability; issues PASS or FAIL |
+| **Analysis Writer** | `analysis_writer.md` | Writes the final deliverable + a required Pipeline Audit block with agent flow DAG and cost/token tracking |
 
 ---
 
@@ -160,6 +167,74 @@ Inherited from the base persona (`forge.md`) and applied across all agents:
 - **Impact over dashboards** — one actionable insight beats ten decorative charts
 - **Confidence tiers on everything** — HIGH / MEDIUM / LOW with justification required on all forward-looking claims
 - **TLDR first, always** — a non-technical reader gets 80% of the story from the first sentence
+
+---
+
+## Using FORGE in Cursor
+
+FORGE is built for **Claude Code** and relies on two mechanisms that Cursor does not natively support:
+
+1. **`.claude/skills/`** — Claude Code auto-registers these as slash commands. Cursor has no equivalent auto-discovery for this directory.
+2. **`CLAUDE.md`** — Claude Code automatically injects this as project context at session start. Cursor does not read `CLAUDE.md` by default.
+
+To use FORGE in Cursor, you need to bridge both gaps manually.
+
+### Step 1: Add project rules
+
+Cursor reads context from `.cursor/rules/` (one `.mdc` file per rule) or a legacy `.cursorrules` file at the project root. Create a rule that loads the FORGE framework:
+
+**`.cursor/rules/forge.mdc`**
+```
+---
+description: FORGE DS agent framework — load for all data analysis tasks
+globs: ["**/*.py", "**/*.ipynb", "data/**", "output/**"]
+alwaysApply: true
+---
+
+Load and follow the FORGE framework defined in CLAUDE.md and forge/repo/agents/.
+
+Pipeline for every analysis question:
+  data_acquisition → eda_explorer → RED → JUDGE → analysis_writer
+
+Agent files are in forge/repo/agents/. Read the relevant agent file before each step.
+Read forge/repo/agents/forge.md once at session start — all agents inherit its principles.
+
+When the user asks a data analysis question, begin by classifying it using orchestrator.md,
+then follow the pipeline in sequence.
+```
+
+### Step 2: Invoke agents manually
+
+Cursor does not auto-register `.claude/skills/` slash commands. Instead, trigger pipelines by typing the intent directly in chat — Cursor will pick up the rule above and load the right agents.
+
+**Works in Cursor:**
+- `"Explore this dataset — what stands out?"` → Cursor loads FORGE rules → runs OPEN_EDA pipeline
+- `"Rank products by revenue for Q3"` → runs RANKING pipeline
+- `"Compare cohort A vs cohort B on conversion rate"` → runs COMPARISON pipeline
+
+**Or paste a manual trigger in chat:**
+```
+Run the FORGE PREDICTION pipeline on this data. Start with data_acquisition.md,
+then eda_explorer.md, then RED, then JUDGE, then analysis_writer.md.
+Question: [your question here]
+```
+
+### Step 3: Model selection
+
+FORGE works with any Claude model available in Cursor. For cost efficiency:
+- Use **claude-3-5-haiku** for fast ranking or simple exploration tasks
+- Use **claude-sonnet-4-5** or **claude-opus-4** for prediction, comparison, or impact analysis where hypothesis quality matters
+
+### What you lose vs. Claude Code
+
+| Feature | Claude Code | Cursor |
+|---------|-------------|--------|
+| Auto-registered slash commands | ✓ (`/forge-predict`, etc.) | ✗ (manual trigger) |
+| `CLAUDE.md` auto-injection | ✓ | ✗ (requires `.cursor/rules/`) |
+| Persistent memory across sessions | ✓ (via `/memory`) | ✗ |
+| Python execution in-context | ✓ | Partial (via terminal) |
+
+FORGE's agent logic, handoff contracts, and output templates work identically in both environments — only the activation mechanism differs.
 
 ---
 
